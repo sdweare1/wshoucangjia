@@ -3,23 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mystic Gesture Tarot</title>
+    <title>Mystic Soul Tarot</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Noto+Serif+SC:wght@300;500&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,400;1,600&display=swap');
 
-        body { margin: 0; overflow: hidden; background-color: #050011; font-family: 'Cinzel', serif; user-select: none; }
+        /* 背景改为纯黑，去除紫色干扰 */
+        body { margin: 0; overflow: hidden; background-color: #000000; font-family: 'Cinzel', serif; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
         
+        /* UI Overlay */
         #ui-layer {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10;
             pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 20px;
             box-sizing: border-box;
         }
 
-        /* 装饰边框 */
+        /* 装饰边框 - 香槟金 */
         .frame-corner {
-            position: absolute; width: 80px; height: 80px; pointer-events: none; opacity: 0.5;
-            border: 1px solid #d4b98c; transition: opacity 0.5s;
+            position: absolute; width: 80px; height: 80px; pointer-events: none; opacity: 0.7;
+            border: 1px solid #F2C979; transition: opacity 0.5s;
         }
         .tl { top: 20px; left: 20px; border-right: none; border-bottom: none; border-radius: 15px 0 0 0; }
         .tr { top: 20px; right: 20px; border-left: none; border-bottom: none; border-radius: 0 15px 0 0; }
@@ -28,8 +31,8 @@
         
         .header { text-align: center; margin-top: 50px; pointer-events: auto; }
         .title {
-            color: #d4b98c; font-size: 1.4rem; letter-spacing: 0.4em;
-            text-shadow: 0 0 15px rgba(212, 185, 140, 0.4); margin-bottom: 10px;
+            color: #F2C979; font-size: 1.4rem; letter-spacing: 0.3em;
+            text-shadow: 0 0 15px rgba(242, 201, 121, 0.3); margin-bottom: 10px;
             text-transform: uppercase; font-weight: 400;
         }
         
@@ -38,45 +41,46 @@
             padding: 6px 16px; font-size: 0.7rem; cursor: pointer; border-radius: 20px;
             transition: all 0.3s; margin-bottom: 15px; letter-spacing: 1px;
         }
-        #audio-btn:hover { border-color: #d4b98c; color: #d4b98c; box-shadow: 0 0 10px rgba(212,185,140,0.2); }
+        #audio-btn:hover { border-color: #F2C979; color: #F2C979; box-shadow: 0 0 10px rgba(242, 201, 121, 0.2); }
         
         .status-container { display: flex; justify-content: center; gap: 20px; }
         .status-pill {
-            background: rgba(20, 15, 30, 0.6); border: 1px solid #5e4f75;
+            background: rgba(20, 20, 20, 0.8); border: 1px solid #555; /* 去除紫色调 */
             padding: 6px 20px; border-radius: 50px; color: #d8c8b5; font-size: 0.8rem;
             letter-spacing: 0.1em; backdrop-filter: blur(4px); transition: all 0.3s ease;
             display: flex; align-items: center; gap: 6px;
         }
         .status-pill.active {
-            border-color: #d4b98c; background: rgba(40, 30, 60, 0.8); color: #fffae3;
-            box-shadow: 0 0 15px rgba(212, 185, 140, 0.3); transform: scale(1.02);
+            border-color: #F2C979; background: rgba(50, 30, 10, 0.8); color: #fffae3;
+            box-shadow: 0 0 15px rgba(242, 201, 121, 0.3); transform: scale(1.02);
         }
         .dot { width: 6px; height: 6px; background: #666; border-radius: 50%; }
         .active .dot { background: #00ff88; box-shadow: 0 0 6px #00ff88; }
 
         .guide-text {
-            text-align: center; color: #8a7a99; font-size: 0.75rem; letter-spacing: 0.2em;
+            text-align: center; color: #aaaaaa; font-size: 0.75rem; letter-spacing: 0.2em;
             margin-bottom: 30px; line-height: 2; text-shadow: 0 2px 4px rgba(0,0,0,0.8);
         }
-        .guide-highlight { color: #d4b98c; font-weight: bold; }
+        .guide-highlight { color: #F2C979; font-weight: bold; }
 
         .loading {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            color: #d4b98c; font-size: 18px; text-align: center; letter-spacing: 0.3em;
+            color: #F2C979; font-size: 18px; text-align: center; letter-spacing: 0.3em;
         }
         
         #debug-wrapper {
             position: absolute; bottom: 20px; right: 20px; width: 100px; height: auto;
-            display: flex; flex-direction: column; gap: 5px; z-index: 20; opacity: 0.6;
+            display: flex; flex-direction: column; gap: 5px; z-index: 20; opacity: 0.4;
+            pointer-events: none;
         }
         #debug-cam {
-            width: 100%; height: 75px; border: 1px solid #5e4f75; border-radius: 6px; 
+            width: 100%; height: 75px; border: 1px solid #555; border-radius: 6px; 
             background: #000; overflow: hidden; transform: scaleX(-1);
         }
         #debug-cam video { width: 100%; height: 100%; object-fit: cover; }
         #debug-info {
             background: rgba(0,0,0,0.8); color: #00ff88; font-family: monospace; 
-            font-size: 9px; padding: 3px; border-radius: 4px; text-align: center; border: 1px solid #5e4f75;
+            font-size: 9px; padding: 3px; border-radius: 4px; text-align: center; border: 1px solid #555;
         }
     </style>
     
@@ -85,7 +89,7 @@
         "imports": {
             "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
             "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-            "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
+            "@mediapipe/tasks-vision": "https://esm.sh/@mediapipe/tasks-vision@0.10.3"
         }
     }
     </script>
@@ -93,8 +97,8 @@
 <body>
 
     <div id="loading" class="loading">
-        Connecting...<br>
-        <span style="font-size: 0.6em; opacity: 0.7;">(Allow Camera)</span>
+        Initializing Fate...<br>
+        <span style="font-size: 0.6em; opacity: 0.7;">(Allow Camera Access)</span>
     </div>
 
     <div id="ui-layer">
@@ -115,7 +119,7 @@
         <div class="guide-text">
             [ ☝️ <span class="guide-highlight">单指</span> 选牌 ] &nbsp; 
             [ 👌 <span class="guide-highlight">OK</span> 揭示 ] &nbsp; 
-            [ 🖐️ <span class="guide-highlight">五指</span> 极速洗牌 ]
+            [ 🖐️ <span class="guide-highlight">五指</span> 洗牌 / 重来 ]
         </div>
     </div>
 
@@ -130,8 +134,7 @@
         import * as THREE from 'three';
         import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 
-        // --- Tarot Data (With Images) ---
-        // 使用维基百科公有领域高清塔罗牌图像
+        // --- Tarot Data ---
         const TAROT_DATA = [
             { 
                 name: "The Fool", nameCN: "愚者", number: "0", color: "#f8e5c5",
@@ -198,12 +201,10 @@
         // --- Configuration ---
         const CONFIG = {
             cardCount: TAROT_DATA.length,
-            cardWidth: 1.5,  // 精致比例
+            cardWidth: 1.5,
             cardHeight: 2.66, 
             radius: 6.5,
-            goldColor: 0xffd700, 
-            baseColor: 0x2a2233,
-            swipeThreshold: 0.04,
+            swipeThreshold: 0.03,
             revealFrames: 12,
         };
 
@@ -217,6 +218,7 @@
             lastHandX: 0.5,
             okGestureFrames: 0,
             cooldown: 0,
+            noHandFrames: 0 
         };
 
         let scene, camera, renderer;
@@ -229,7 +231,7 @@
         let lastVideoTime = -1;
 
         // ==========================================
-        // AUDIO & UTILS
+        // AUDIO SYSTEM (Fixed: Higher Volume)
         // ==========================================
         window.toggleAudio = function() {
             if (!isAudioInit) {
@@ -260,8 +262,11 @@
             const gain = audioCtx.createGain();
             osc.frequency.setValueAtTime(500, audioCtx.currentTime);
             osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
-            gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+            
+            // 提高音量到 0.2
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
             gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+            
             osc.connect(gain);
             gain.connect(audioCtx.destination);
             osc.start();
@@ -274,11 +279,15 @@
             chord.forEach((freq, i) => {
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
-                osc.type = 'sine'; osc.frequency.value = freq;
+                osc.type = 'sine'; 
+                osc.frequency.value = freq;
+                
                 const startTime = audioCtx.currentTime + i * 0.05;
+                // 提高音量到 0.3
                 gain.gain.setValueAtTime(0, startTime);
-                gain.gain.linearRampToValueAtTime(0.1, startTime + 0.05);
+                gain.gain.linearRampToValueAtTime(0.3, startTime + 0.05);
                 gain.gain.exponentialRampToValueAtTime(0.001, startTime + 1.5);
+                
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
                 osc.start(startTime);
@@ -313,13 +322,14 @@
         }
 
         // ==========================================
-        // 1. THREE.JS SETUP
+        // 1. THREE.JS SETUP (Fixed: Lighting)
         // ==========================================
         function initThree() {
             const container = document.getElementById('canvas-container');
             
             scene = new THREE.Scene();
-            scene.fog = new THREE.FogExp2(0x0a0515, 0.02);
+            // 改为纯黑雾气，浓度极低，防止偏色
+            scene.fog = new THREE.FogExp2(0x000000, 0.002); 
 
             camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
             camera.position.z = 16; 
@@ -330,19 +340,22 @@
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             renderer.shadowMap.enabled = true;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.2;
+            renderer.toneMappingExposure = 1.3; 
             container.appendChild(renderer.domElement);
 
-            const ambientLight = new THREE.AmbientLight(0x504070, 3.5); 
+            // 关键修复：环境光改为纯白，去除紫色
+            const ambientLight = new THREE.AmbientLight(0xffffff, 2.5); 
             scene.add(ambientLight);
 
-            const keyLight = new THREE.SpotLight(0xfff0dd, 50);
+            // 主光：暖白
+            const keyLight = new THREE.SpotLight(0xfff5e6, 50);
             keyLight.position.set(5, 8, 12);
             keyLight.castShadow = true;
             keyLight.shadow.bias = -0.0001;
             scene.add(keyLight);
 
-            const rimLight = new THREE.PointLight(0xb088ff, 20, 30);
+            // 轮廓光：金色，去除紫色
+            const rimLight = new THREE.PointLight(0xffd700, 15, 30);
             rimLight.position.set(-5, 2, 0);
             scene.add(rimLight);
             
@@ -350,117 +363,114 @@
             window.addEventListener('resize', onWindowResize);
         }
 
-        // --- Card Textures ---
+        // --- Card Textures (Unchanged logic, colors handled by lights now) ---
 
-        // 升级版卡背：带 Logo
         function createCardBackTexture() {
             const canvas = document.createElement('canvas');
             canvas.width = 512; canvas.height = 910; 
             const ctx = canvas.getContext('2d');
             
-            // 背景
-            const grad = ctx.createLinearGradient(0, 0, 512, 910);
-            grad.addColorStop(0, '#1a1025'); grad.addColorStop(1, '#0c0510');
-            ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 910);
-            
-            // 菱形纹理
-            ctx.strokeStyle = '#3e2e50'; ctx.lineWidth = 2; ctx.beginPath();
-            const step = 60;
-            for(let i=-500; i<1500; i+=step) {
-                ctx.moveTo(i, 0); ctx.lineTo(i-512, 910);
-                ctx.moveTo(i, 0); ctx.lineTo(i+512, 910);
-            }
-            ctx.stroke();
+            // 背景：深酒红
+            const burgundy = '#420B12'; 
+            const darkBurgundy = '#2b050a';
+            const gold = '#F2C979';
 
-            // === LOGO绘制区 (模拟上传的图案) ===
+            ctx.fillStyle = burgundy;
+            ctx.fillRect(0, 0, 512, 910);
+
+            // 菱形格
+            const diamondW = 128;
+            const diamondH = 200;
+            ctx.fillStyle = darkBurgundy;
+            for (let y = -diamondH; y < 910 + diamondH; y += diamondH/2) {
+                let offset = (y / (diamondH/2)) % 2 === 0 ? 0 : diamondW/2;
+                for (let x = -diamondW + offset; x < 512 + diamondW; x += diamondW) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x + diamondW/2, y + diamondH/2);
+                    ctx.lineTo(x, y + diamondH);
+                    ctx.lineTo(x - diamondW/2, y + diamondH/2);
+                    ctx.fill();
+                }
+            }
+
+            // Central "W" Logo
             ctx.save(); 
             ctx.translate(256, 455);
+            ctx.shadowColor = gold; ctx.shadowBlur = 20;
             
-            // 放射光芒
-            ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 1;
-            for(let i=0; i<36; i++) {
-                ctx.rotate(Math.PI*2/36);
-                ctx.beginPath(); ctx.moveTo(60, 0); ctx.lineTo(180, 0); ctx.stroke();
-            }
-            
-            // 中央圆环
-            ctx.fillStyle = '#1a1025'; ctx.beginPath(); ctx.arc(0, 0, 60, 0, Math.PI*2); ctx.fill();
-            ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 3; ctx.stroke();
-            
-            // 全视之眼 / 星星Logo
-            ctx.fillStyle = '#ffd700'; 
             ctx.beginPath();
-            ctx.moveTo(0, -40); ctx.lineTo(10, -10); ctx.lineTo(40, 0); ctx.lineTo(10, 10);
-            ctx.lineTo(0, 40); ctx.lineTo(-10, 10); ctx.lineTo(-40, 0); ctx.lineTo(-10, -10);
-            ctx.fill();
+            ctx.strokeStyle = gold; ctx.lineWidth = 10;
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+            ctx.moveTo(-60, -40);
+            ctx.bezierCurveTo(-80, -20, -70, 0, -40, 60); 
+            ctx.lineTo(-10, -20);
+            ctx.lineTo(20, 40);
+            ctx.bezierCurveTo(40, -10, 60, -50, 80, -30);
+            ctx.bezierCurveTo(90, -10, 80, 0, 70, -10);
+            ctx.stroke();
+            
+            ctx.fillStyle = gold; ctx.font = '24px serif';
+            ctx.fillText('✨', -80, -50); ctx.fillText('✨', 70, 50);
+
+            // Circle decoration
+            ctx.shadowBlur = 0; ctx.lineWidth = 2;
+            ctx.strokeStyle = gold;
+            ctx.beginPath(); ctx.arc(0, 0, 100, 0, Math.PI*2); ctx.stroke();
             
             ctx.restore();
-            // === LOGO END ===
 
-            drawArtDecoBorder(ctx, 512, 910, '#ffd700');
-            
-            // 如果你有真实的图片URL，解开下面注释
-            // const img = new Image(); img.src = "YOUR_LOGO_URL"; img.onload = () => { ctx.drawImage(img, 0,0); };
-            
+            drawArtDecoBorder(ctx, 512, 910, gold);
             return new THREE.CanvasTexture(canvas);
         }
 
-        // 升级版卡面：组合真实图像 + 咖啡菜单
         function createCardFrontTexture(index) {
             const data = TAROT_DATA[index];
             const canvas = document.createElement('canvas');
             canvas.width = 512; canvas.height = 910; 
             const ctx = canvas.getContext('2d');
             
-            // 1. 底板
-            ctx.fillStyle = '#100c14'; ctx.fillRect(0, 0, 512, 910);
-            ctx.fillStyle = '#1a1620'; ctx.fillRect(15, 15, 482, 880); 
+            // 纯黑底
+            ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, 512, 910);
+            ctx.fillStyle = '#111111'; ctx.fillRect(15, 15, 482, 880); 
 
-            // 2. 绘制塔罗牌图像 (Placeholder logic: Load async)
-            // 由于ThreeJS纹理需要在创建时返回，我们先画底色，图片加载完更新
             const texture = new THREE.CanvasTexture(canvas);
             
             const tarotImg = new Image();
             tarotImg.crossOrigin = "Anonymous";
             tarotImg.src = data.url;
             tarotImg.onload = function() {
-                // 绘制图像到上半部分
-                ctx.drawImage(tarotImg, 30, 80, 452, 600); // 调整位置
+                ctx.drawImage(tarotImg, 30, 80, 452, 600); 
                 
-                // 重新绘制边框遮盖边缘
-                ctx.strokeStyle = '#d4b98c'; ctx.lineWidth = 4;
+                ctx.strokeStyle = '#F2C979'; ctx.lineWidth = 4;
                 ctx.strokeRect(30, 80, 452, 600);
                 
-                // 3. 咖啡信息区域 (底部)
                 const coffeeY = 750;
                 ctx.fillStyle = '#000000'; 
-                // 渐变遮罩
                 const grad = ctx.createLinearGradient(0, 680, 0, 910);
-                grad.addColorStop(0, 'rgba(16,12,20,0.8)'); grad.addColorStop(1, 'rgba(16,12,20,1)');
+                grad.addColorStop(0, 'rgba(0,0,0,0.9)'); grad.addColorStop(1, 'rgba(0,0,0,1)');
                 ctx.fillStyle = grad;
                 ctx.fillRect(15, 680, 482, 230);
 
-                // 文字信息
                 ctx.textAlign = 'center';
                 
-                // 牌名
-                ctx.fillStyle = '#ffd700'; ctx.font = 'bold 28px "Cinzel"'; 
+                ctx.fillStyle = '#F2C979'; ctx.font = 'bold 28px "Cinzel"'; 
                 ctx.fillText(`${data.number}. ${data.name.toUpperCase()}`, 256, 60);
                 
-                // 咖啡名
-                ctx.fillStyle = '#fff'; ctx.font = 'bold 30px "Noto Serif SC"'; 
+                ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 30px "Noto Serif SC"'; 
                 ctx.fillText(data.coffee, 256, coffeeY);
                 
-                ctx.fillStyle = '#a09080'; ctx.font = 'italic 18px serif'; 
+                ctx.fillStyle = '#cccccc'; ctx.font = 'italic 18px serif'; 
                 ctx.fillText(data.coffeeDesc, 256, coffeeY + 30);
                 
-                // 预言
-                ctx.fillStyle = '#d4b98c'; ctx.font = '20px "Noto Serif SC"'; 
+                ctx.fillStyle = '#F2C979'; ctx.font = '20px "Noto Serif SC"'; 
                 wrapText(ctx, data.prediction, 256, coffeeY + 70, 440, 30);
                 
-                drawArtDecoBorder(ctx, 512, 910, '#a89060');
+                drawArtDecoBorder(ctx, 512, 910, '#9c7c3e');
                 
                 texture.needsUpdate = true;
+                texture.colorSpace = THREE.SRGBColorSpace;
             };
 
             return texture;
@@ -471,20 +481,30 @@
             scene.add(deckGroup);
             const geometry = new THREE.BoxGeometry(CONFIG.cardWidth, CONFIG.cardHeight, 0.04);
             const backTex = createCardBackTexture();
+            backTex.colorSpace = THREE.SRGBColorSpace;
+
             const sideMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
-            const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.5, metalness: 0.3, emissive: 0x050505 });
+            const backMat = new THREE.MeshStandardMaterial({ 
+                map: backTex, 
+                roughness: 0.3, 
+                metalness: 0.2, 
+                emissive: 0x000000 
+            });
 
             TAROT_DATA.forEach((_, i) => {
                 const frontTex = createCardFrontTexture(i);
-                // 提高正面材质亮度，因为图片本身较暗
-                const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.3, metalness: 0.0, emissive: 0x222222 });
+                const frontMat = new THREE.MeshStandardMaterial({ 
+                    map: frontTex, 
+                    roughness: 0.4, 
+                    metalness: 0.0, 
+                    color: 0xffffff, 
+                    emissive: 0x000000 
+                });
                 const card = new THREE.Mesh(geometry, [sideMat, sideMat, sideMat, sideMat, frontMat, backMat]);
-                
                 card.userData = { 
                     id: i, 
                     baseAngle: (i / CONFIG.cardCount) * Math.PI * 2,
                 };
-                
                 cards.push(card);
                 deckGroup.add(card);
             });
@@ -504,7 +524,10 @@
                 "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
             );
             handLandmarker = await HandLandmarker.createFromOptions(vision, {
-                baseOptions: { modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`, delegate: "GPU" },
+                baseOptions: { 
+                    modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`, 
+                    delegate: "GPU" 
+                },
                 runningMode: "VIDEO", numHands: 1
             });
             video = document.getElementById("webcam");
@@ -549,10 +572,6 @@
             return pinchDist < 0.08 && middleExt && ringExt && pinkyExt;
         }
 
-        function isFistGesture(landmarks) {
-            return countExtendedFingers(landmarks) <= 1;
-        }
-
         function dist(a, b) { return Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2)); }
 
         function processGestures(results) {
@@ -563,10 +582,10 @@
             if (state.cooldown > 0) { state.cooldown--; return; }
 
             if (results.landmarks && results.landmarks.length > 0) {
+                state.noHandFrames = 0; 
                 const landmarks = results.landmarks[0];
                 const fingers = countExtendedFingers(landmarks);
                 const okSign = isOkGesture(landmarks);
-                const fistSign = isFistGesture(landmarks);
 
                 debugInfo.innerText = `Fingers: ${fingers} | OK: ${okSign}`;
 
@@ -576,21 +595,21 @@
                 const speed = Math.abs(deltaX);
 
                 if (state.isRevealing) {
-                    if (fistSign) {
+                    if (fingers >= 4) {
                         stopShuffle(); 
                         state.isRevealing = false;
                         state.isFlipped = false;
                         state.okGestureFrames = 0;
                         state.cooldown = 40;
-                        updateStatus(pill, statusText, "↺ RESETTING...", true);
+                        updateStatus(pill, statusText, "↺ RESTARTING...", true);
                     } else {
-                        updateStatus(pill, statusText, "🔮 LOCKED (Fist Reset)", true);
+                        updateStatus(pill, statusText, "🔮 REVEALED (High 5 to Reset)", true);
                     }
                 } else {
                     if (speed > CONFIG.swipeThreshold) {
                         if (fingers >= 4) {
                             if (!state.isShuffling) { startShuffle(); updateStatus(pill, statusText, "🖐️ TURBO SHUFFLE", true); }
-                        } else if (fingers <= 2 && !okSign && !fistSign) {
+                        } else if (fingers <= 2 && !okSign) {
                             const dir = deltaX > 0 ? -1 : 1;
                             changeCard(dir);
                             playSwipeSound();
@@ -615,6 +634,7 @@
             } else {
                 updateStatus(pill, statusText, "NO HAND", false);
                 state.okGestureFrames = 0;
+                state.noHandFrames++;
                 if(state.isShuffling) stopShuffle();
             }
         }
@@ -644,7 +664,7 @@
         }
 
         // ==========================================
-        // 3. ANIMATION LOOP (TURBO SHUFFLE)
+        // 3. ANIMATION LOOP
         // ==========================================
         const clock = new THREE.Clock();
 
@@ -653,26 +673,21 @@
             const time = clock.getElapsedTime();
             if (cards.length === 0) return;
 
-            // 极速洗牌：旋转速度增加 10倍 (0.05 -> 0.5)
             state.deckRotation += state.isShuffling ? 0.4 : 0.003; 
+            const isIdle = state.noHandFrames > 100;
 
             cards.forEach((card, index) => {
                 const isTarget = index === state.currentIndex;
 
-                // --- 极速洗牌特效 ---
                 if (state.isShuffling) {
-                    const offset = index * 0.3 + time * 5; // 频率加快
-                    
+                    const offset = index * 0.3 + time * 5; 
                     const swirlRadius = CONFIG.radius * 0.9 + Math.sin(offset) * 1.5; 
                     const currentAngle = card.userData.baseAngle + state.deckRotation * 3; 
-                    
                     const targetX = Math.cos(currentAngle) * swirlRadius;
                     const targetZ = Math.sin(currentAngle) * swirlRadius - 12; 
-                    
-                    // Z轴大幅度抖动，像龙卷风
                     const targetY = Math.sin(time * 10 + index) * 3; 
 
-                    card.rotation.x += 0.2; // 自身疯转
+                    card.rotation.x += 0.2; 
                     card.rotation.y += 0.2;
                     card.rotation.z += 0.1;
 
@@ -681,8 +696,6 @@
                     return;
                 }
 
-                // --- 正常逻辑 ---
-
                 if (isTarget) {
                     let targetPos = new THREE.Vector3(0, 0, 6);
                     let targetScale = 1.2;
@@ -690,14 +703,18 @@
                     if (state.isRevealing) {
                         targetPos.set(0, 0, 11); 
                         targetScale = 1.3; 
-                        
                         card.rotation.x = THREE.MathUtils.lerp(card.rotation.x, 0, 0.2);
                         card.rotation.y = THREE.MathUtils.lerp(card.rotation.y, 0, 0.15); 
                         card.rotation.z = THREE.MathUtils.lerp(card.rotation.z, 0, 0.2);
                         targetPos.y = Math.sin(time * 0.8) * 0.05;
                     } else {
-                        targetPos.y = Math.sin(time * 0.5) * 0.1;
+                        let hoverY = Math.sin(time * 0.5) * 0.1;
+                        if (isIdle) hoverY += Math.sin(time * 2) * 0.05; 
+                        targetPos.y = hoverY;
+                        
                         let targetRotY = Math.PI; 
+                        if (isIdle) targetRotY += Math.sin(time) * 0.1;
+
                         card.rotation.y = THREE.MathUtils.lerp(card.rotation.y, targetRotY, 0.08);
                         card.rotation.x = THREE.MathUtils.lerp(card.rotation.x, 0, 0.1);
                         card.rotation.z = THREE.MathUtils.lerp(card.rotation.z, 0, 0.1);
@@ -710,7 +727,9 @@
                     const currentAngle = card.userData.baseAngle + state.deckRotation;
                     let targetX = Math.cos(currentAngle) * CONFIG.radius;
                     let targetZ = Math.sin(currentAngle) * CONFIG.radius - 10; 
-                    let targetY = (index % 2 === 0 ? 0.3 : -0.3); 
+                    let wave = (index % 2 === 0 ? 0.3 : -0.3);
+                    if (isIdle) wave = Math.sin(time * 2 + index) * 0.8;
+                    let targetY = wave; 
                     
                     if (state.isRevealing) {
                         targetZ -= 20; 
@@ -719,10 +738,15 @@
                         card.scale.setScalar(THREE.MathUtils.lerp(card.scale.x, 0.9, 0.05)); 
                     }
 
-                    card.rotation.y += 0.005;
-                    card.rotation.x = THREE.MathUtils.lerp(card.rotation.x, 0, 0.1);
-                    card.rotation.z = THREE.MathUtils.lerp(card.rotation.z, 0, 0.1);
+                    if (isIdle) {
+                        card.rotation.y += 0.02; 
+                        card.rotation.z = Math.sin(time + index) * 0.1;
+                    } else {
+                        card.rotation.y += 0.005;
+                        card.rotation.z = THREE.MathUtils.lerp(card.rotation.z, 0, 0.1);
+                    }
                     
+                    card.rotation.x = THREE.MathUtils.lerp(card.rotation.x, 0, 0.1);
                     card.position.lerp(new THREE.Vector3(targetX, targetY, targetZ), 0.1);
                 }
             });
